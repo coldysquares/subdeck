@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SubDeck" />
+  <meta name="theme-color" content="#090d12" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>SubDeck — Custom AI Mode + NotebookLM</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    :root {
+      color-scheme: dark;
+      --bg-app: #090d12;
+      --bg-panel: #111822;
+      --bg-elevated: #182230;
+      --border-subtle: #243245;
+      --text-main: #eef2f6;
+      --text-muted: #8b9bb0;
+      --accent-local: #34d399;
+      --accent-web: #38bdf8;
+      --accent-hybrid: #a78bfa;
+      --accent-warn: #fbbf24;
+    }
+
+    html:not(.dark) {
+      color-scheme: light;
+      --bg-app: #f6f7f9;
+      --bg-panel: #ffffff;
+      --bg-elevated: #eef1f5;
+      --border-subtle: #d6dde6;
+      --text-main: #111827;
+      --text-muted: #5b6778;
+      --accent-local: #059669;
+      --accent-web: #0284c7;
+      --accent-hybrid: #7c3aed;
+      --accent-warn: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .panel {
+      background-color: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .elevated {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .safe-top {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+
+    .mode-pill-active-local {
+      background-color: rgba(52, 211, 153, 0.16);
+      color: var(--accent-local);
+      border-color: var(--accent-local);
+    }
+
+    .mode-pill-active-web {
+      background-color: rgba(56, 189, 248, 0.16);
+      color: var(--accent-web);
+      border-color: var(--accent-web);
+    }
+
+    .mode-pill-active-hybrid {
+      background-color: rgba(167, 139, 250, 0.16);
+      color: var(--accent-hybrid);
+      border-color: var(--accent-hybrid);
+    }
+
+    .citation-local {
+      display: inline-block;
+      padding: 0.05rem 0.4rem;
+      border-radius: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      background: rgba(52, 211, 153, 0.15);
+      color: var(--accent-local);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      vertical-align: baseline;
+    }
+
+    .citation-web {
+      display: inline-block;
+      padding: 0.05rem 0.4rem;
+      border-radius: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-web);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      vertical-align: baseline;
+    }
+
+    .citation-inf {
+      display: inline-block;
+      padding: 0.05rem 0.4rem;
+      border-radius: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      background: rgba(251, 191, 36, 0.15);
+      color: var(--accent-warn);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      vertical-align: baseline;
+    }
+
+    .msg-body p {
+      margin: 0.45rem 0;
+      line-height: 1.55;
+    }
+    .msg-body p:first-child { margin-top: 0; }
+    .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body ul, .msg-body ol {
+      margin: 0.45rem 0 0.45rem 1.25rem;
+      padding: 0;
+    }
+    .msg-body li {
+      margin: 0.25rem 0;
+      line-height: 1.5;
+    }
+    .msg-body h3, .msg-body h4 {
+      font-weight: 600;
+      margin: 0.75rem 0 0.35rem 0;
+    }
+    .msg-body code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82em;
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+      background: var(--bg-elevated);
+    }
+
+    /* iOS Safari zooms the page when a focused field is under 16px */
+    @media (max-width: 1023px) {
+      input, textarea, select { font-size: 16px !important; }
+      #lockerDrawer { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.1); }
+    }
+    .dot-pulse { animation: pulseDot 1.2s infinite ease-in-out; }
+    .dot-pulse-2 { animation: pulseDot 1.2s 0.2s infinite ease-in-out; }
+    .dot-pulse-3 { animation: pulseDot 1.2s 0.4s infinite ease-in-out; }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden">
+
+  <!-- TOP HEADER -->
+  <header class="panel border-x-0 border-t-0 safe-top px-3 sm:px-5 pb-2.5 flex items-center justify-between gap-2 shrink-0 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border" style="background: rgba(167,139,250,0.14); border-color: rgba(167,139,250,0.4);">
+        <i data-lucide="layers" class="w-4 h-4" style="color: var(--accent-hybrid);"></i>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">SubDeck</h1>
+          <span id="apiStatusBadge" class="font-mono-code text-[10px] px-1.5 py-0.5 rounded-full border shrink-0">DEMO</span>
+        </div>
+        <p class="text-[11px] truncate" style="color: var(--text-muted);" id="activeLockerSubtitle">Locker: Default · 2 sources armed</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnMobileSources" type="button" class="lg:hidden elevated px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5">
+        <i data-lucide="folder-lock" class="w-3.5 h-3.5" style="color: var(--accent-local);"></i>
+        <span id="mobileSourceCount">2</span>
+      </button>
+      <button id="btnZeroHistory" type="button" title="Clear chat thread (Zero-History reset)" class="elevated p-2 rounded-lg transition hover:opacity-85">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+      </button>
+      <button id="btnThemeToggle" type="button" title="Toggle light/dark theme" class="elevated p-2 rounded-lg transition hover:opacity-85">
+        <i data-lucide="sun-moon" class="w-4 h-4"></i>
+      </button>
+      <button id="btnOpenSettings" type="button" title="API Key & Model Settings" class="elevated px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition hover:opacity-85">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">API</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 flex min-h-0 overflow-hidden relative">
+
+    <!-- LEFT SIDEBAR: SUBSTRATE LOCKER (Desktop persistent, Mobile drawer) -->
+    <aside id="lockerDrawer" class="panel border-y-0 border-l-0 w-full max-w-sm lg:w-80 xl:w-96 flex flex-col shrink-0 fixed inset-y-0 left-0 z-30 transform -translate-x-full lg:translate-x-0 lg:static transition-transform duration-200">
+      <!-- Drawer Header -->
+      <div class="p-3 border-b flex items-center justify-between gap-2" style="border-color: var(--border-subtle);">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <i data-lucide="shield-check" class="w-4 h-4 shrink-0" style="color: var(--accent-local);"></i>
+          <select id="lockerSelect" aria-label="Select Notebook Locker" class="elevated text-xs font-semibold rounded-lg px-2 py-1.5 min-w-0 flex-1 outline-none">
+          </select>
+          <button id="btnNewLocker" type="button" title="New bounded locker" class="elevated p-1.5 rounded-lg shrink-0 hover:opacity-85">
+            <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <button id="btnCloseDrawer" type="button" class="lg:hidden elevated p-1.5 rounded-lg shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Source Ingestion Actions -->
+      <div class="p-3 border-b flex items-center gap-2" style="border-color: var(--border-subtle);">
+        <label for="fileUploadInput" class="flex-1 cursor-pointer text-center text-xs font-semibold py-2 px-2.5 rounded-lg border transition hover:opacity-90 flex items-center justify-center gap-1.5" style="background: rgba(52,211,153,0.12); border-color: rgba(52,211,153,0.4); color: var(--accent-local);">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Add File</span>
+        </label>
+        <input id="fileUploadInput" type="file" multiple accept=".pdf,.md,.txt,.json,.csv,.html,.js,.py,.xml,.log,application/pdf" class="hidden" />
+        <button id="btnOpenPasteModal" type="button" class="flex-1 elevated text-xs font-semibold py-2 px-2.5 rounded-lg flex items-center justify-center gap-1.5 hover:opacity-85">
+          <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+          <span>Paste Note</span>
+        </button>
+      </div>
+
+      <!-- Source Filter & Stats -->
+      <div class="px-3 py-2 border-b flex items-center justify-between text-[11px]" style="border-color: var(--border-subtle); color: var(--text-muted);">
+        <span id="lockerStatsLabel" class="font-mono-code">2 / 2 armed · 0 KB</span>
+        <div class="flex items-center gap-2">
+          <button id="btnToggleAllSources" type="button" class="underline hover:opacity-80">Toggle all</button>
+          <button id="btnExportLocker" type="button" class="underline hover:opacity-80">Export</button>
+        </div>
+      </div>
+
+      <!-- Source List -->
+      <div id="sourceList" class="flex-1 overflow-y-auto p-3 space-y-2">
+      </div>
+
+      <!-- Provenance Notice Footer -->
+      <div class="p-3 border-t text-[11px] leading-snug" style="border-color: var(--border-subtle); color: var(--text-muted);">
+        <div class="flex items-start gap-2">
+          <i data-lucide="lock" class="w-3.5 h-3.5 shrink-0 mt-0.5" style="color: var(--accent-local);"></i>
+          <span>Sources are SHA-256 hashed in local IndexedDB. Chat outputs stay quarantined unless you manually promote them.</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Mobile Backdrop -->
+    <div id="drawerBackdrop" class="fixed inset-0 bg-black/60 z-20 hidden lg:hidden"></div>
+
+    <!-- RIGHT MAIN PANE: SYNTHESIS ROUTER + CHAT -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0">
+
+      <!-- CONTROL STRIP: 3-WAY MODE + LENS -->
+      <div class="panel border-x-0 border-t-0 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <!-- 3-Way Retrieval Mode -->
+        <div class="flex items-center gap-1 p-1 rounded-xl elevated" role="radiogroup" aria-label="Retrieval Mode">
+          <button type="button" data-mode="local" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent transition flex items-center gap-1.5">
+            <i data-lucide="book-lock" class="w-3.5 h-3.5"></i>
+            <span>Local</span>
+          </button>
+          <button type="button" data-mode="hybrid" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent transition flex items-center gap-1.5">
+            <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+            <span>Hybrid</span>
+          </button>
+          <button type="button" data-mode="web" class="mode-btn px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-transparent transition flex items-center gap-1.5">
+            <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+            <span>Web</span>
+          </button>
+        </div>
+
+        <!-- Lens Selector -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span class="text-[11px] font-medium hidden sm:inline" style="color: var(--text-muted);">Lens:</span>
+          <select id="lensSelect" aria-label="Prompt Lens" class="elevated text-xs font-medium rounded-lg px-2.5 py-1.5 outline-none">
+            <option value="core003">CORE-003 · Exact-Claim</option>
+            <option value="mara_otto">Mara + Otto · Dual-Lens</option>
+            <option value="brief">Clean Brief · Citations</option>
+            <option value="custom">Custom Instruction</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CHAT STREAM -->
+      <div id="chatStream" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-4">
+      </div>
+
+      <!-- COMPOSER -->
+      <div class="panel border-x-0 border-b-0 safe-bottom px-3 sm:px-5 pt-2.5 shrink-0">
+        <!-- Quick Starter Prompts -->
+        <div id="starterRow" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2">
+          <button type="button" data-prompt="Summarize what is strictly verified in the armed local sources, and list what remains unknown." class="starter-chip elevated shrink-0 text-[11px] px-2.5 py-1 rounded-full hover:opacity-85">Audit armed sources</button>
+          <button type="button" data-prompt="Compare the local notes against current web standards for local-first IndexedDB apps. Keep [LOCAL] and [WEB] claims strictly separated." class="starter-chip elevated shrink-0 text-[11px] px-2.5 py-1 rounded-full hover:opacity-85">Cross-check vs live web</button>
+          <button type="button" data-prompt="Run Mara Vellum and Otto Static on Room B-12: what is strictly in the log vs. where does inference start?" class="starter-chip elevated shrink-0 text-[11px] px-2.5 py-1 rounded-full hover:opacity-85">Test Mara + Otto</button>
+        </div>
+
+        <form id="composerForm" class="flex items-end gap-2">
+          <div class="flex-1 relative">
+            <textarea id="promptInput" rows="1" placeholder="Ask your locked sources, live web, or both..." class="w-full elevated rounded-2xl px-3.5 py-2.5 text-sm outline-none resize-none max-h-36 leading-snug"></textarea>
+          </div>
+          <button id="btnSend" type="submit" class="h-10 px-4 rounded-2xl font-semibold text-sm flex items-center justify-center gap-1.5 shrink-0 transition active:scale-95" style="background: var(--accent-hybrid); color: #ffffff;">
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Send</span>
+          </button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL: SETTINGS (API KEY, MODEL, CUSTOM LENS) -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">API &amp; Engine Settings</h2>
+        <button type="button" data-close-modal="settingsModal" class="elevated p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="apiKeyInput" class="block text-xs font-semibold">Google AI Studio Gemini API Key</label>
+        <input id="apiKeyInput" type="password" autocomplete="off" placeholder="AIza..." class="w-full elevated rounded-xl px-3 py-2 text-xs font-mono-code outline-none" />
+        <p class="text-[11px] leading-snug" style="color: var(--text-muted);">
+          Stored only in your browser's localStorage. Calls <span class="font-mono-code">generativelanguage.googleapis.com</span> directly with <span class="font-mono-code">google_search</span> grounding in Web &amp; Hybrid modes. Leave blank to test in offline Demo Mode.
+        </p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="modelSelect" class="block text-xs font-semibold">Model</label>
+        <select id="modelSelect" class="w-full elevated rounded-xl px-3 py-2 text-xs font-mono-code outline-none">
+          <option value="gemini-3.8-flash">gemini-3.8-flash (Latest Flash · Stable)</option>
+          <option value="gemini-3.6-flash">gemini-3.6-flash (Previous Flash · Stable)</option>
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest · Cheapest)</option>
+          <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Deep reasoning)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Legacy · existing users only)</option>
+          <option value="custom">Custom model ID...</option>
+        </select>
+        <input id="customModelInput" type="text" placeholder="e.g. gemini-3-flash-preview" class="w-full elevated rounded-xl px-3 py-2 text-xs font-mono-code outline-none hidden" />
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="customLensInput" class="block text-xs font-semibold">Custom Lens System Prompt</label>
+        <textarea id="customLensInput" rows="3" class="w-full elevated rounded-xl px-3 py-2 text-xs outline-none resize-y" placeholder="Optional custom system instructions when 'Custom Instruction' lens is active..."></textarea>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-2">
+        <button id="btnClearKey" type="button" class="text-xs font-medium px-3 py-2 rounded-xl elevated text-red-400">Clear Key</button>
+        <button id="btnSaveSettings" type="button" class="text-xs font-semibold px-4 py-2 rounded-xl text-white" style="background: var(--accent-hybrid);">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PASTE NOTE -->
+  <div id="pasteModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">Add Source Note to Locker</h2>
+        <button type="button" data-close-modal="pasteModal" class="elevated p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-1">
+        <label for="pasteTitleInput" class="block text-xs font-semibold">Filename / Title</label>
+        <input id="pasteTitleInput" type="text" placeholder="e.g. meeting_notes.md" class="w-full elevated rounded-xl px-3 py-2 text-xs font-mono-code outline-none" />
+      </div>
+      <div class="space-y-1">
+        <label for="pasteContentInput" class="block text-xs font-semibold">Raw Source Text</label>
+        <textarea id="pasteContentInput" rows="7" placeholder="Paste raw notes, excerpts, or Markdown..." class="w-full elevated rounded-xl px-3 py-2 text-xs outline-none resize-y"></textarea>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="pasteModal" class="text-xs font-medium px-3 py-2 rounded-xl elevated">Cancel</button>
+        <button id="btnSavePaste" type="button" class="text-xs font-semibold px-4 py-2 rounded-xl text-black" style="background: var(--accent-local);">Hash &amp; Lock Source</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NEW LOCKER -->
+  <div id="newLockerModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-sm p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-bold">New Bounded Locker</h2>
+        <button type="button" data-close-modal="newLockerModal" class="elevated p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs" style="color: var(--text-muted);">Keep one locker per bounded project so unrelated archives never bleed together.</p>
+      <input id="newLockerNameInput" type="text" placeholder="e.g. Redline Audit, Music Notes..." class="w-full elevated rounded-xl px-3 py-2 text-xs outline-none" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="newLockerModal" class="text-xs font-medium px-3 py-2 rounded-xl elevated">Cancel</button>
+        <button id="btnCreateLocker" type="button" class="text-xs font-semibold px-4 py-2 rounded-xl text-white" style="background: var(--accent-hybrid);">Create Locker</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SOURCE VIEWER -->
+  <div id="sourceViewerModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-lg max-h-[85dvh] flex flex-col p-5 gap-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h2 id="viewerTitle" class="text-sm font-bold font-mono-code truncate"></h2>
+          <p id="viewerMeta" class="text-[11px] font-mono-code mt-0.5 truncate" style="color: var(--text-muted);"></p>
+        </div>
+        <button type="button" data-close-modal="sourceViewerModal" class="elevated p-1.5 rounded-lg shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <pre id="viewerBody" class="flex-1 overflow-y-auto elevated rounded-xl p-3 text-xs font-mono-code whitespace-pre-wrap break-words leading-relaxed m-0"></pre>
+    </div>
+  </div>
+
+  <!-- MODAL: PROVENANCE PROMOTE GATE -->
+  <div id="promoteModal" class="fixed inset-0 bg-black/70 z-50 hidden items-center justify-center p-4">
+    <div class="panel rounded-2xl w-full max-w-md p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4" style="color: var(--accent-warn);"></i>
+          <h2 class="text-base font-bold">Provenance Gate</h2>
+        </div>
+        <button type="button" data-close-modal="promoteModal" class="elevated p-1.5 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+        Promoting a model output adds it to your active locker as a hashed file tagged <span class="font-mono-code">DERIVATIVE-PROMOTED</span>. Review the title before crossing the source boundary.
+      </p>
+      <input id="promoteTitleInput" type="text" class="w-full elevated rounded-xl px-3 py-2 text-xs font-mono-code outline-none" />
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" data-close-modal="promoteModal" class="text-xs font-medium px-3 py-2 rounded-xl elevated">Keep Quarantined</button>
+        <button id="btnConfirmPromote" type="button" class="text-xs font-semibold px-4 py-2 rounded-xl text-black" style="background: var(--accent-warn);">Promote to Locker</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-200 elevated"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- SAFE STORAGE HELPERS ----------
+      const memStore = {};
+      function safeGet(key, fallback) {
+        try {
+          const val = window.localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return key in memStore ? memStore[key] : fallback;
+        }
+      }
+      function safeSet(key, val) {
+        memStore[key] = val;
+        try {
+          window.localStorage.setItem(key, val);
+        } catch (e) { /* fallback in-memory */ }
+      }
+      function safeRemove(key) {
+        delete memStore[key];
+        try {
+          window.localStorage.removeItem(key);
+        } catch (e) { /* ignore */ }
+      }
+
+      // ---------- SHA-256 HASHING ----------
+      async function sha256Hex(text) {
+        try {
+          if (window.crypto && window.crypto.subtle) {
+            const bytes = new TextEncoder().encode(text);
+            const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+          }
+        } catch (e) { /* fallback */ }
+        // Deterministic fallback hash if subtle crypto unavailable
+        let h = 0x811c9dc5;
+        for (let i = 0; i < text.length; i++) {
+          h ^= text.charCodeAt(i);
+          h = Math.imul(h, 0x01000193);
+        }
+        return ('00000000' + (h >>> 0).toString(16)).slice(-8) + 'fallback';
+      }
+
+      // ---------- INDEXEDDB LOCKER STORE ----------
+      const DB_NAME = 'subdeck_substrate_v1';
+      const DB_VERSION = 1;
+      let dbPromise = null;
+
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains('lockers')) {
+                db.createObjectStore('lockers', { keyPath: 'id' });
+              }
+              if (!db.objectStoreNames.contains('sources')) {
+                const st = db.createObjectStore('sources', { keyPath: 'id' });
+                st.createIndex('lockerId', 'lockerId', { unique: false });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return dbPromise;
+      }
+
+      async function dbGetAll(storeName) {
+        const db = await openDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readonly');
+            const req = tx.objectStore(storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function dbPut(storeName, value) {
+        const db = await openDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).put(value);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      async function dbDelete(storeName, id) {
+        const db = await openDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(storeName, 'readwrite');
+            tx.objectStore(storeName).delete(id);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      // ---------- LENS DEFINITIONS ----------
+      const LENSES = {
+        core003: {
+          name: 'CORE-003 · Exact-Claim',
+          prompt: [
+            'CRITICAL FAILURE MODE: claim drift and source-boundary bleed.',
+            'Answer the exact question asked. Do not pad, flatter, or invent connections.',
+            'Tag every claim from locked files as [LOCAL: filename], every claim from live web search as [WEB: domain], and any deduction or gap-fill as [INFERENCE].',
+            'If a requested fact is absent from the enabled lane(s), state explicitly that it is not in the provided sources.'
+          ].join(' ')
+        },
+        mara_otto: {
+          name: 'Mara + Otto · Dual-Lens',
+          prompt: [
+            'Respond using two strictly separated voices:',
+            '1) **Mara Vellum (Forensic Conservator)**: Protect the boundary of knowability. Cite exact lines using [LOCAL: filename] or [WEB: domain]. Refuse unsupported leaps and flag where Otto speculates.',
+            '2) **Otto Static (Anomaly Field Tester)**: Spot edge patterns, contradictions, and testable hypotheses. Explicitly label every hypothesis with [INFERENCE] so speculation never masquerades as source authority.'
+          ].join('\n')
+        },
+        brief: {
+          name: 'Clean Brief · Citations',
+          prompt: [
+            'Provide a concise, high-signal synthesis.',
+            'Always keep local archive facts tagged [LOCAL: filename] separate from live web facts tagged [WEB: domain].',
+            'End with a brief "Unresolved / Open Questions" line if anything could not be verified.'
+          ].join(' ')
+        },
+        custom: {
+          name: 'Custom Instruction',
+          prompt: ''
+        }
+      };
+
+      // ---------- APP STATE ----------
+      const state = {
+        lockers: [],
+        activeLockerId: 'default',
+        sources: [],
+        mode: safeGet('subdeck_mode', 'hybrid'), // 'local' | 'hybrid' | 'web'
+        lens: safeGet('subdeck_lens', 'core003'),
+        apiKey: safeGet('subdeck_api_key', ''),
+        model: safeGet('subdeck_model', 'gemini-3.8-flash'),
+        customModel: safeGet('subdeck_custom_model', ''),
+        customLens: safeGet('subdeck_custom_lens', ''),
+        theme: safeGet('subdeck_theme', 'dark'),
+        messages: [],
+        isGenerating: false,
+        pendingPromoteMsgId: null
+      };
+
+      // ---------- SEED SAMPLE SUBSTRATE ----------
+      const SAMPLE_SOURCES = [
+        {
+          id: 'sample_boundary',
+          lockerId: 'default',
+          title: 'NOTEBOOKLM_BOUNDARY.md',
+          origin: 'SAMPLE',
+          armed: true,
+          createdAt: '2026-10-09T20:52:00Z',
+          content: '# NotebookLM Role\n\nNotebookLM is the remix and teaching surface, not the authority layer.\nEach locker is bounded to one project. Generated briefs, memos, and reports remain derivatives and must never auto-ingest into the canonical source index without explicit human promotion.'
+        },
+        {
+          id: 'sample_annex',
+          lockerId: 'default',
+          title: 'ANNEX_B_OBSERVATION_LOG.txt',
+          origin: 'SAMPLE',
+          armed: true,
+          createdAt: '2026-09-05T04:30:00Z',
+          content: 'ROOM B-12 MAINTENANCE LOG (04-17)\n- Unplugged desk lamp flickered twice during first count (E. Vale on duty).\n- Wooden chair recorded only during second count; photograph taken by M. Chen later missing from folder.\n- Handwritten tag on sealed crate altered from "RETURN AFTER SECOND COUNT" to "THIRD COUNT CANCELLED".\n- No explanation or cause recorded in log.'
+        }
+      ];
+
+      // ---------- DOM REFS ----------
+      const els = {
+        apiStatusBadge: document.getElementById('apiStatusBadge'),
+        activeLockerSubtitle: document.getElementById('activeLockerSubtitle'),
+        mobileSourceCount: document.getElementById('mobileSourceCount'),
+        lockerDrawer: document.getElementById('lockerDrawer'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        lockerSelect: document.getElementById('lockerSelect'),
+        lockerStatsLabel: document.getElementById('lockerStatsLabel'),
+        sourceList: document.getElementById('sourceList'),
+        lensSelect: document.getElementById('lensSelect'),
+        chatStream: document.getElementById('chatStream'),
+        promptInput: document.getElementById('promptInput'),
+        composerForm: document.getElementById('composerForm'),
+        btnSend: document.getElementById('btnSend'),
+        fileUploadInput: document.getElementById('fileUploadInput'),
+        apiKeyInput: document.getElementById('apiKeyInput'),
+        modelSelect: document.getElementById('modelSelect'),
+        customModelInput: document.getElementById('customModelInput'),
+        customLensInput: document.getElementById('customLensInput'),
+        pasteTitleInput: document.getElementById('pasteTitleInput'),
+        pasteContentInput: document.getElementById('pasteContentInput'),
+        newLockerNameInput: document.getElementById('newLockerNameInput'),
+        viewerTitle: document.getElementById('viewerTitle'),
+        viewerMeta: document.getElementById('viewerMeta'),
+        viewerBody: document.getElementById('viewerBody'),
+        promoteTitleInput: document.getElementById('promoteTitleInput'),
+        toast: document.getElementById('toast')
+      };
+
+      // ---------- UI UTILITIES ----------
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.remove('opacity-0');
+        els.toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100');
+          els.toast.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function openModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const m = document.getElementById(id);
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function toggleDrawer(open) {
+        if (open) {
+          els.lockerDrawer.classList.remove('-translate-x-full');
+          els.drawerBackdrop.classList.remove('hidden');
+        } else {
+          els.lockerDrawer.classList.add('-translate-x-full');
+          els.drawerBackdrop.classList.add('hidden');
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatMessageHtml(raw) {
+        let safe = escapeHtml(raw);
+        // Inline badges for [LOCAL: ...], [WEB: ...], [INFERENCE]
+        safe = safe.replace(/\[LOCAL:([^\]]+)\]/g, '<span class="citation-local">LOCAL:$1</span>');
+        safe = safe.replace(/\[WEB:([^\]]+)\]/g, '<span class="citation-web">WEB:$1</span>');
+        safe = safe.replace(/\[INFERENCE\]/g, '<span class="citation-inf">INFERENCE</span>');
+        // Bold & inline code
+        safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        safe = safe.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Simple block parser (headings, bullets, paragraphs)
+        const lines = safe.split('\n');
+        let html = '';
+        let inUl = false;
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            continue;
+          }
+          if (trimmed.startsWith('### ')) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            html += '<h4>' + trimmed.slice(4) + '</h4>';
+          } else if (trimmed.startsWith('## ')) {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            html += '<h3>' + trimmed.slice(3) + '</h3>';
+          } else if (/^[-*•]\s+/.test(trimmed)) {
+            if (!inUl) { html += '<ul>'; inUl = true; }
+            html += '<li>' + trimmed.replace(/^[-*•]\s+/, '') + '</li>';
+          } else {
+            if (inUl) { html += '</ul>'; inUl = false; }
+            html += '<p>' + trimmed + '</p>';
+          }
+        }
+        if (inUl) html += '</ul>';
+        return html || '<p></p>';
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied to clipboard');
+        } catch (e) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function activeLockerSources() {
+        return state.sources.filter(s => s.lockerId === state.activeLockerId);
+      }
+
+      function armedSources() {
+        return activeLockerSources().filter(s => s.armed);
+      }
+
+      function applyTheme() {
+        if (state.theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }
+
+      // ---------- RENDERING ----------
+      function renderHeaderAndModes() {
+        const hasKey = Boolean(state.apiKey.trim());
+        els.apiStatusBadge.textContent = hasKey ? 'LIVE API' : 'DEMO';
+        els.apiStatusBadge.style.borderColor = hasKey ? 'var(--accent-local)' : 'var(--accent-warn)';
+        els.apiStatusBadge.style.color = hasKey ? 'var(--accent-local)' : 'var(--accent-warn)';
+
+        const locker = state.lockers.find(l => l.id === state.activeLockerId) || { name: 'Default' };
+        const armed = armedSources();
+        const total = activeLockerSources().length;
+        els.activeLockerSubtitle.textContent = `Locker: ${locker.name} · ${armed.length}/${total} armed`;
+        els.mobileSourceCount.textContent = String(armed.length);
+
+        // Mode buttons
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const m = btn.getAttribute('data-mode');
+          btn.classList.remove('mode-pill-active-local', 'mode-pill-active-web', 'mode-pill-active-hybrid');
+          btn.style.color = 'var(--text-muted)';
+          if (m === state.mode) {
+            btn.classList.add(`mode-pill-active-${m}`);
+            btn.style.color = '';
+          }
+        });
+
+        els.lensSelect.value = state.lens;
+      }
+
+      function renderLockerSidebar() {
+        // Locker dropdown
+        els.lockerSelect.innerHTML = '';
+        state.lockers.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.id;
+          opt.textContent = l.name;
+          if (l.id === state.activeLockerId) opt.selected = true;
+          els.lockerSelect.appendChild(opt);
+        });
+
+        const list = activeLockerSources();
+        const armed = list.filter(s => s.armed);
+        const bytes = armed.reduce((acc, s) => acc + (s.content ? s.content.length : 0), 0);
+        const kb = (bytes / 1024).toFixed(1);
+        els.lockerStatsLabel.textContent = `${armed.length}/${list.length} armed · ${kb} KB`;
+
+        if (list.length === 0) {
+          els.sourceList.innerHTML = `
+            <div class="elevated rounded-xl p-4 text-center space-y-1.5">
+              <p class="text-xs font-semibold">Locker is empty</p>
+              <p class="text-[11px]" style="color: var(--text-muted);">Upload .pdf, .md, .txt, or .json files—or paste raw notes—to build your local substrate.</p>
+            </div>`;
+          return;
+        }
+
+        els.sourceList.innerHTML = list.map(src => {
+          const shortHash = (src.hash || 'pending').slice(0, 10);
+          const chars = src.content.length;
+          const badgeColor = src.origin === 'DERIVATIVE-PROMOTED' ? 'var(--accent-warn)' : 'var(--accent-local)';
+          return `
+            <div class="elevated rounded-xl p-2.5 flex items-start gap-2.5 transition ${src.armed ? '' : 'opacity-55'}" data-source-id="${escapeHtml(src.id)}">
+              <input type="checkbox" class="source-toggle mt-1 accent-emerald-400 w-4 h-4 cursor-pointer shrink-0" ${src.armed ? 'checked' : ''} aria-label="Arm ${escapeHtml(src.title)}" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" class="source-view text-xs font-semibold font-mono-code truncate text-left hover:underline">${escapeHtml(src.title)}</button>
+                </div>
+                <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-1 text-[10px] font-mono-code" style="color: var(--text-muted);">
+                  <span>sha256:${escapeHtml(shortHash)}</span>
+                  <span>·</span>
+                  <span>${chars.toLocaleString()} ch</span>
+                  <span class="px-1 rounded border" style="color: ${badgeColor}; border-color: ${badgeColor};">${escapeHtml(src.origin || 'LOCAL')}</span>
+                </div>
+              </div>
+              <button type="button" class="source-delete p-1 rounded-lg hover:text-red-400 shrink-0" title="Remove from locker" style="color: var(--text-muted);">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>`;
+        }).join('');
+
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function renderChat() {
+        if (state.messages.length === 0) {
+          const hasKey = Boolean(state.apiKey.trim());
+          els.chatStream.innerHTML = `
+            <div class="max-w-2xl mx-auto mt-4 sm:mt-8 panel rounded-2xl p-5 space-y-3">
+              <div class="flex items-center gap-2">
+                <span class="font-mono-code text-[11px] px-2 py-0.5 rounded-full border" style="color: var(--accent-hybrid); border-color: var(--accent-hybrid);">SUBDECK READY</span>
+                <span class="text-xs" style="color: var(--text-muted);">${hasKey ? 'Connected to Gemini API' : 'Offline Demo Mode (add Gemini API key for live web)'}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-bold tracking-tight">Local Substrate + Live Web, Strictly Separated</h2>
+              <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-muted);">
+                Switch between <strong>Local</strong> (strict NotebookLM locker), <strong>Web</strong> (AI Mode via Google Search grounding), or <strong>Hybrid</strong> (both lanes with explicit <span class="citation-local">LOCAL</span> and <span class="citation-web">WEB</span> tags). Nothing you generate enters your source locker unless you manually promote it.
+              </p>
+              ${!hasKey ? `
+                <div class="pt-1 flex flex-wrap items-center gap-2">
+                  <button type="button" id="btnWelcomeAddKey" class="text-xs font-semibold px-3.5 py-2 rounded-xl text-white flex items-center gap-1.5" style="background: var(--accent-hybrid);">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span>Add Free Gemini API Key</span>
+                  </button>
+                  <span class="text-[11px]" style="color: var(--text-muted);">or tap a starter prompt below to test locally right now.</span>
+                </div>
+              ` : ''}
+            </div>`;
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+
+        els.chatStream.innerHTML = state.messages.map(msg => {
+          if (msg.role === 'user') {
+            return `
+              <div class="max-w-2xl mx-auto flex justify-end">
+                <div class="rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm max-w-[88%] sm:max-w-[80%] leading-relaxed" style="background: rgba(167,139,250,0.18); border: 1px solid rgba(167,139,250,0.38);">
+                  ${escapeHtml(msg.text).replace(/\n/g, '<br>')}
+                </div>
+              </div>`;
+          }
+
+          const modeColor = msg.mode === 'local' ? 'var(--accent-local)' : (msg.mode === 'web' ? 'var(--accent-web)' : 'var(--accent-hybrid)');
+          const webChips = (msg.webSources && msg.webSources.length > 0)
+            ? `<div class="pt-2.5 mt-2.5 border-t flex flex-wrap gap-1.5" style="border-color: var(--border-subtle);">
+                ${msg.webSources.map(w => `
+                  <a href="${escapeHtml(w.uri)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-mono-code px-2 py-1 rounded-lg elevated hover:opacity-85 max-w-full truncate" style="color: var(--accent-web);">
+                    <i data-lucide="external-link" class="w-3 h-3 shrink-0"></i>
+                    <span class="truncate">${escapeHtml(w.title || w.uri)}</span>
+                  </a>
+                `).join('')}
+              </div>`
+            : '';
+
+          const queriesBar = (msg.searchQueries && msg.searchQueries.length > 0)
+            ? `<div class="text-[10px] font-mono-code mt-1.5" style="color: var(--text-muted);">Web queries: ${msg.searchQueries.map(q => '"' + escapeHtml(q) + '"').join(' · ')}</div>`
+            : '';
+
+          return `
+            <div class="max-w-2xl mx-auto panel rounded-2xl p-4 space-y-2" data-msg-id="${escapeHtml(msg.id)}">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-full border uppercase" style="color: ${modeColor}; border-color: ${modeColor};">${escapeHtml(msg.mode)}</span>
+                  <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-full elevated" style="color: var(--text-muted);">${escapeHtml(msg.lensLabel || 'CORE-003')}</span>
+                  <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-full" style="background: rgba(251,191,36,0.12); color: var(--accent-warn);">DERIVATIVE</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" class="msg-copy elevated px-2 py-1 rounded-lg text-[11px] flex items-center gap-1 hover:opacity-85" title="Copy Markdown">
+                    <i data-lucide="copy" class="w-3 h-3"></i>
+                    <span>Copy</span>
+                  </button>
+                  <button type="button" class="msg-promote elevated px-2 py-1 rounded-lg text-[11px] flex items-center gap-1 hover:opacity-85" style="color: var(--accent-warn);" title="Manually promote into locker">
+                    <i data-lucide="shield-plus" class="w-3 h-3"></i>
+                    <span>Promote</span>
+                  </button>
+                </div>
+              </div>
+              <div class="msg-body text-sm">${formatMessageHtml(msg.text)}</div>
+              ${queriesBar}
+              ${webChips}
+            </div>`;
+        }).join('');
+
+        if (state.isGenerating) {
+          els.chatStream.innerHTML += `
+            <div class="max-w-2xl mx-auto panel rounded-2xl p-4 flex items-center gap-2 text-xs" style="color: var(--text-muted);">
+              <span class="w-2 h-2 rounded-full dot-pulse" style="background: var(--accent-hybrid);"></span>
+              <span class="w-2 h-2 rounded-full dot-pulse-2" style="background: var(--accent-hybrid);"></span>
+              <span class="w-2 h-2 rounded-full dot-pulse-3" style="background: var(--accent-hybrid);"></span>
+              <span class="ml-1 font-mono-code">Routing ${state.mode.toUpperCase()} query...</span>
+            </div>`;
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+        els.chatStream.scrollTop = els.chatStream.scrollHeight;
+      }
+
+      // ---------- GEMINI API CALL + LOCAL DEMO FALLBACK ----------
+      function buildSystemPrompt() {
+        const lensObj = LENSES[state.lens] || LENSES.core003;
+        const baseLens = state.lens === 'custom' && state.customLens.trim()
+          ? state.customLens.trim()
+          : lensObj.prompt;
+
+        let modeRule = '';
+        if (state.mode === 'local') {
+          modeRule = 'MODE: LOCAL ONLY. You MUST rely strictly on the provided LOCAL SUBSTRATE SOURCES below. Do not use outside facts. If the answer is not in the sources, say so directly.';
+        } else if (state.mode === 'web') {
+          modeRule = 'MODE: WEB ONLY. Use live Google Search grounding to answer with up-to-date facts and tag external sources as [WEB: domain].';
+        } else {
+          modeRule = 'MODE: HYBRID (LOCAL + WEB). Use both the LOCAL SUBSTRATE SOURCES and live Google Search grounding. Never blend them silently: tag archive facts as [LOCAL: filename], live web facts as [WEB: domain], and any synthesis/speculation as [INFERENCE].';
+        }
+
+        return `${modeRule}\n\n${baseLens}`;
+      }
+
+      function buildUserPayload(query) {
+        if (state.mode === 'web') return query;
+        const armed = armedSources();
+        if (armed.length === 0) {
+          return `[NO LOCAL SOURCES ARMED IN LOCKER]\n\nUSER QUERY:\n${query}`;
+        }
+        const block = armed.map(s => {
+          return `--- BEGIN LOCAL SOURCE: ${s.title} (sha256:${(s.hash || '').slice(0, 12)}, origin:${s.origin || 'LOCAL'}) ---\n${s.content}\n--- END LOCAL SOURCE: ${s.title} ---`;
+        }).join('\n\n');
+        return `${block}\n\nUSER QUERY:\n${query}`;
+      }
+
+      async function callGeminiAPI(query) {
+        const modelId = state.model === 'custom' && state.customModel.trim()
+          ? state.customModel.trim()
+          : (state.model === 'custom' ? 'gemini-3.8-flash' : state.model);
+
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+
+        const body = {
+          system_instruction: {
+            parts: [{ text: buildSystemPrompt() }]
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text: buildUserPayload(query) }]
+            }
+          ]
+        };
+
+        if (state.mode === 'web' || state.mode === 'hybrid') {
+          body.tools = [{ google_search: {} }];
+        }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': state.apiKey.trim()
+          },
+          body: JSON.stringify(body)
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (e) {
+          throw new Error(`HTTP ${res.status} (non-JSON response from Gemini API)`);
+        }
+        if (!res.ok) {
+          const errMsg = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+          throw new Error(errMsg);
+        }
+
+        const cand = data.candidates && data.candidates[0];
+        const parts = cand && cand.content && cand.content.parts ? cand.content.parts : [];
+        const text = parts.map(p => p.text || '').join('\n').trim() || 'No text returned by model.';
+
+        const meta = (cand && cand.groundingMetadata) || {};
+        const chunks = Array.isArray(meta.groundingChunks) ? meta.groundingChunks : [];
+        const webSources = [];
+        const seen = new Set();
+        chunks.forEach(c => {
+          if (c && c.web && c.web.uri && /^https?:\/\//i.test(c.web.uri) && !seen.has(c.web.uri)) {
+            seen.add(c.web.uri);
+            webSources.push({ uri: c.web.uri, title: c.web.title || c.web.uri });
+          }
+        });
+        const searchQueries = Array.isArray(meta.webSearchQueries) ? meta.webSearchQueries : [];
+
+        return { text, webSources, searchQueries };
+      }
+
+      function runOfflineDemo(query) {
+        const armed = armedSources();
+        const terms = query.toLowerCase().split(/\W+/).filter(t => t.length > 3);
+        const hits = [];
+        armed.forEach(src => {
+          const lines = src.content.split('\n').filter(l => l.trim());
+          lines.forEach(line => {
+            const lower = line.toLowerCase();
+            const score = terms.reduce((n, t) => n + (lower.includes(t) ? 1 : 0), 0);
+            if (score > 0) hits.push({ file: src.title, line: line.trim(), score });
+          });
+        });
+        hits.sort((a, b) => b.score - a.score);
+        const top = hits.slice(0, 3);
+
+        if (state.mode === 'web') {
+          return {
+            text: `**Demo Mode (No API Key Yet)**\n\nLive Google Search grounding requires a free Google AI Studio Gemini API key. Tap **API** in the top-right bar to paste your key—once saved, **Web** and **Hybrid** modes will run live Google Search queries and attach clickable [WEB: domain] source chips right here.`,
+            webSources: [],
+            searchQueries: []
+          };
+        }
+
+        if (state.lens === 'mara_otto') {
+          const localExcerpt = top.length > 0
+            ? top.map(h => `- "${h.line}" [LOCAL: ${h.file}]`).join('\n')
+            : (armed.length > 0 ? `- Armed files checked (${armed.map(s => s.title).join(', ')}), no direct keyword match for "${query}".` : '- Zero local sources armed.');
+          return {
+            text: `### Mara Vellum (Forensic Conservator)\nStrictly verified passages from your armed locker:\n${localExcerpt}\n\nNo causal explanation is established beyond the literal text above.\n\n### Otto Static (Anomaly Field Tester)\n- If you want to test whether these details connect to outside web records without contaminating your locker, add your Gemini API key and flip to **Hybrid** mode [INFERENCE].\n- Notice this output stays tagged **DERIVATIVE** unless you manually tap **Promote**.`,
+            webSources: [],
+            searchQueries: []
+          };
+        }
+
+        const matchedText = top.length > 0
+          ? top.map(h => `- ${h.line} [LOCAL: ${h.file}]`).join('\n')
+          : (armed.length > 0
+            ? `- Armed locker files: ${armed.map(s => `[LOCAL: ${s.title}]`).join(', ')}. No exact keyword hit for "${query}" in offline Demo Mode.`
+            : '- No local sources are currently armed in this locker.');
+
+        return {
+          text: `**Offline Local Match (Demo Mode)**\n${matchedText}\n\n- To run full Gemini reasoning ${state.mode === 'hybrid' ? 'plus live [WEB: google.com] Search grounding' : 'over your entire armed locker'}, tap **API** in the top right and paste your free Google AI Studio key [INFERENCE].`,
+          webSources: [],
+          searchQueries: []
+        };
+      }
+
+      // ---------- ACTIONS ----------
+      async function handleSend(rawText) {
+        const query = rawText.trim();
+        if (!query || state.isGenerating) return;
+
+        state.messages.push({ id: 'u_' + Date.now(), role: 'user', text: query });
+        els.promptInput.value = '';
+        els.promptInput.style.height = 'auto';
+        state.isGenerating = true;
+        renderChat();
+
+        const lensLabel = (LENSES[state.lens] && LENSES[state.lens].name) || 'Custom';
+
+        try {
+          let result;
+          if (state.apiKey.trim()) {
+            result = await callGeminiAPI(query);
+          } else {
+            await new Promise(r => setTimeout(r, 320));
+            result = runOfflineDemo(query);
+          }
+
+          state.messages.push({
+            id: 'a_' + Date.now(),
+            role: 'assistant',
+            mode: state.mode,
+            lensLabel,
+            text: result.text,
+            webSources: result.webSources || [],
+            searchQueries: result.searchQueries || []
+          });
+        } catch (err) {
+          state.messages.push({
+            id: 'e_' + Date.now(),
+            role: 'assistant',
+            mode: state.mode,
+            lensLabel: 'API Error',
+            text: `**Request failed:** ${err.message || 'Unknown error'}\n\nCheck your Gemini API key and model ID in **API** settings, or clear the key to test in offline Demo Mode.`,
+            webSources: [],
+            searchQueries: []
+          });
+        } finally {
+          state.isGenerating = false;
+          renderChat();
+        }
+      }
+
+      async function addSourceToLocker(title, content, origin) {
+        const cleanTitle = (title || 'untitled_note.md').trim();
+        const hash = await sha256Hex(content);
+        const existingDup = activeLockerSources().find(s => s.hash === hash);
+        if (existingDup) {
+          showToast(`Duplicate blocked (matches ${existingDup.title})`);
+          return;
+        }
+        const src = {
+          id: 'src_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          lockerId: state.activeLockerId,
+          title: cleanTitle,
+          content,
+          hash,
+          origin: origin || 'LOCAL',
+          armed: true,
+          createdAt: new Date().toISOString()
+        };
+        state.sources.unshift(src);
+        await dbPut('sources', src);
+        renderLockerSidebar();
+        renderHeaderAndModes();
+        showToast(`Locked ${cleanTitle} (sha256:${hash.slice(0, 8)})`);
+      }
+
+      // ---------- EVENT LISTENERS ----------
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mode = btn.getAttribute('data-mode');
+          safeSet('subdeck_mode', state.mode);
+          renderHeaderAndModes();
+          showToast(`Mode: ${state.mode.toUpperCase()}`);
+        });
+      });
+
+      els.lensSelect.addEventListener('change', () => {
+        state.lens = els.lensSelect.value;
+        safeSet('subdeck_lens', state.lens);
+        if (state.lens === 'custom' && !state.customLens.trim()) {
+          openModal('settingsModal');
+        }
+      });
+
+      els.composerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSend(els.promptInput.value);
+      });
+
+      els.promptInput.addEventListener('input', () => {
+        els.promptInput.style.height = 'auto';
+        els.promptInput.style.height = Math.min(els.promptInput.scrollHeight, 144) + 'px';
+      });
+
+      els.promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend(els.promptInput.value);
+        }
+      });
+
+      document.getElementById('starterRow').addEventListener('click', (e) => {
+        const chip = e.target.closest('.starter-chip');
+        if (!chip) return;
+        handleSend(chip.getAttribute('data-prompt') || '');
+      });
+
+      // Mobile drawer
+      document.getElementById('btnMobileSources').addEventListener('click', () => toggleDrawer(true));
+      document.getElementById('btnCloseDrawer').addEventListener('click', () => toggleDrawer(false));
+      els.drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
+
+      // Header buttons
+      document.getElementById('btnZeroHistory').addEventListener('click', () => {
+        state.messages = [];
+        renderChat();
+        showToast('Thread cleared (Zero-History reset)');
+      });
+
+      document.getElementById('btnThemeToggle').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        safeSet('subdeck_theme', state.theme);
+        applyTheme();
+      });
+
+      document.getElementById('btnOpenSettings').addEventListener('click', () => {
+        els.apiKeyInput.value = state.apiKey;
+        els.modelSelect.value = state.model;
+        els.customModelInput.value = state.customModel;
+        els.customModelInput.classList.toggle('hidden', state.model !== 'custom');
+        els.customLensInput.value = state.customLens;
+        openModal('settingsModal');
+      });
+
+      els.modelSelect.addEventListener('change', () => {
+        els.customModelInput.classList.toggle('hidden', els.modelSelect.value !== 'custom');
+      });
+
+      document.getElementById('btnSaveSettings').addEventListener('click', () => {
+        state.apiKey = els.apiKeyInput.value.trim();
+        state.model = els.modelSelect.value;
+        state.customModel = els.customModelInput.value.trim();
+        state.customLens = els.customLensInput.value.trim();
+        safeSet('subdeck_api_key', state.apiKey);
+        safeSet('subdeck_model', state.model);
+        safeSet('subdeck_custom_model', state.customModel);
+        safeSet('subdeck_custom_lens', state.customLens);
+        closeModal('settingsModal');
+        renderHeaderAndModes();
+        renderChat();
+        showToast(state.apiKey ? 'API key saved locally' : 'Switched to Demo Mode');
+      });
+
+      document.getElementById('btnClearKey').addEventListener('click', () => {
+        state.apiKey = '';
+        els.apiKeyInput.value = '';
+        safeRemove('subdeck_api_key');
+        renderHeaderAndModes();
+        showToast('API key cleared');
+      });
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      });
+
+      // Locker management
+      els.lockerSelect.addEventListener('change', () => {
+        state.activeLockerId = els.lockerSelect.value;
+        safeSet('subdeck_active_locker', state.activeLockerId);
+        renderLockerSidebar();
+        renderHeaderAndModes();
+      });
+
+      document.getElementById('btnNewLocker').addEventListener('click', () => {
+        els.newLockerNameInput.value = '';
+        openModal('newLockerModal');
+        setTimeout(() => els.newLockerNameInput.focus(), 60);
+      });
+
+      document.getElementById('btnCreateLocker').addEventListener('click', async () => {
+        const name = els.newLockerNameInput.value.trim();
+        if (!name) return;
+        const locker = { id: 'lkr_' + Date.now(), name };
+        state.lockers.push(locker);
+        state.activeLockerId = locker.id;
+        safeSet('subdeck_active_locker', locker.id);
+        await dbPut('lockers', locker);
+        closeModal('newLockerModal');
+        renderLockerSidebar();
+        renderHeaderAndModes();
+        showToast(`Created locker: ${name}`);
+      });
+
+      // Client-side PDF text extraction via PDF.js
+      async function extractPdfText(file) {
+        if (!window.pdfjsLib) {
+          throw new Error('PDF parser still loading—try again in a moment');
+        }
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const arrayBuf = await file.arrayBuffer();
+        const pdf = await window.pdfjsLib.getDocument({ data: arrayBuf }).promise;
+        const pages = [];
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          const lineText = content.items.map(item => (item && item.str ? item.str : '')).join(' ').replace(/\s+/g, ' ').trim();
+          if (lineText) {
+            pages.push(`--- Page ${i} of ${pdf.numPages} ---\n${lineText}`);
+          }
+        }
+        if (pages.length === 0) {
+          throw new Error('No selectable text found in PDF (scanned image PDFs need OCR)');
+        }
+        return pages.join('\n\n');
+      }
+
+      // File upload (text + client-side PDF)
+      els.fileUploadInput.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          try {
+            const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+            if (isPdf) {
+              showToast(`Extracting PDF: ${f.name}...`);
+              const pdfText = await extractPdfText(f);
+              await addSourceToLocker(f.name, pdfText, 'PDF');
+            } else {
+              const text = await f.text();
+              await addSourceToLocker(f.name, text, 'FILE');
+            }
+          } catch (err) {
+            showToast(err && err.message ? err.message : `Could not read ${f.name}`);
+          }
+        }
+        els.fileUploadInput.value = '';
+      });
+
+      // Paste note
+      document.getElementById('btnOpenPasteModal').addEventListener('click', () => {
+        els.pasteTitleInput.value = '';
+        els.pasteContentInput.value = '';
+        openModal('pasteModal');
+        setTimeout(() => els.pasteTitleInput.focus(), 60);
+      });
+
+      document.getElementById('btnSavePaste').addEventListener('click', async () => {
+        const title = els.pasteTitleInput.value.trim() || `note_${new Date().toISOString().slice(0, 10)}.md`;
+        const content = els.pasteContentInput.value.trim();
+        if (!content) {
+          showToast('Paste some text first');
+          return;
+        }
+        await addSourceToLocker(title, content, 'NOTE');
+        closeModal('pasteModal');
+      });
+
+      // Toggle all & Export
+      document.getElementById('btnToggleAllSources').addEventListener('click', async () => {
+        const list = activeLockerSources();
+        const allArmed = list.every(s => s.armed);
+        for (const s of list) {
+          s.armed = !allArmed;
+          await dbPut('sources', s);
+        }
+        renderLockerSidebar();
+        renderHeaderAndModes();
+      });
+
+      document.getElementById('btnExportLocker').addEventListener('click', () => {
+        const locker = state.lockers.find(l => l.id === state.activeLockerId) || { name: 'locker' };
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          locker,
+          sources: activeLockerSources()
+        };
+        const json = JSON.stringify(payload, null, 2);
+        const filename = `subdeck_${locker.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.json`;
+
+        // iOS Home Screen apps have no back button, so a blob download can strand the user.
+        // Prefer the native share sheet (Save to Files, AirDrop, etc.) when it supports files.
+        try {
+          const file = new File([json], filename, { type: 'application/json' });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: filename })
+              .then(() => showToast('Exported locker manifest JSON'))
+              .catch(err => { if (!err || err.name !== 'AbortError') showToast('Share failed'); });
+            return;
+          }
+        } catch (e) { /* fall through to download */ }
+
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        showToast('Exported locker manifest JSON');
+      });
+
+      // Source list delegation
+      els.sourceList.addEventListener('click', async (e) => {
+        const card = e.target.closest('[data-source-id]');
+        if (!card) return;
+        const id = card.getAttribute('data-source-id');
+        const src = state.sources.find(s => s.id === id);
+        if (!src) return;
+
+        if (e.target.closest('.source-toggle')) {
+          src.armed = e.target.checked;
+          await dbPut('sources', src);
+          renderLockerSidebar();
+          renderHeaderAndModes();
+        } else if (e.target.closest('.source-view')) {
+          els.viewerTitle.textContent = src.title;
+          els.viewerMeta.textContent = `sha256:${src.hash || ''} · ${src.origin || 'LOCAL'} · ${src.content.length.toLocaleString()} chars`;
+          els.viewerBody.textContent = src.content;
+          openModal('sourceViewerModal');
+        } else if (e.target.closest('.source-delete')) {
+          state.sources = state.sources.filter(s => s.id !== id);
+          await dbDelete('sources', id);
+          renderLockerSidebar();
+          renderHeaderAndModes();
+          showToast(`Removed ${src.title}`);
+        }
+      });
+
+      // Chat stream delegation (Welcome button, Copy, Promote)
+      els.chatStream.addEventListener('click', (e) => {
+        if (e.target.closest('#btnWelcomeAddKey')) {
+          els.apiKeyInput.value = state.apiKey;
+          els.modelSelect.value = state.model;
+          els.customModelInput.value = state.customModel;
+          els.customModelInput.classList.toggle('hidden', state.model !== 'custom');
+          els.customLensInput.value = state.customLens;
+          openModal('settingsModal');
+          return;
+        }
+        const card = e.target.closest('[data-msg-id]');
+        if (!card) return;
+        const msgId = card.getAttribute('data-msg-id');
+        const msg = state.messages.find(m => m.id === msgId);
+        if (!msg) return;
+
+        if (e.target.closest('.msg-copy')) {
+          copyText(msg.text);
+        } else if (e.target.closest('.msg-promote')) {
+          state.pendingPromoteMsgId = msgId;
+          els.promoteTitleInput.value = `promoted_${msg.mode}_${new Date().toISOString().slice(11, 16).replace(':', '')}.md`;
+          openModal('promoteModal');
+        }
+      });
+
+      document.getElementById('btnConfirmPromote').addEventListener('click', async () => {
+        const msg = state.messages.find(m => m.id === state.pendingPromoteMsgId);
+        if (!msg) {
+          closeModal('promoteModal');
+          return;
+        }
+        const title = els.promoteTitleInput.value.trim() || 'promoted_derivative.md';
+        const header = `<!-- PROMOTED DERIVATIVE · mode:${msg.mode} · lens:${msg.lensLabel} · at:${new Date().toISOString()} -->\n\n`;
+        await addSourceToLocker(title, header + msg.text, 'DERIVATIVE-PROMOTED');
+        state.pendingPromoteMsgId = null;
+        closeModal('promoteModal');
+      });
+
+      // ---------- INIT ----------
+      async function init() {
+        applyTheme();
+        const savedLockers = await dbGetAll('lockers');
+        const savedSources = await dbGetAll('sources');
+
+        if (savedLockers && savedLockers.length > 0) {
+          state.lockers = savedLockers;
+        } else {
+          state.lockers = [{ id: 'default', name: 'Default Locker' }];
+          await dbPut('lockers', state.lockers[0]);
+        }
+
+        const savedActive = safeGet('subdeck_active_locker', 'default');
+        state.activeLockerId = state.lockers.some(l => l.id === savedActive) ? savedActive : state.lockers[0].id;
+
+        // Seed samples only on first run, so deleted samples don't come back on reload
+        const alreadySeeded = safeGet('subdeck_seeded', '') === '1';
+        if (savedSources && (savedSources.length > 0 || alreadySeeded)) {
+          state.sources = savedSources;
+        } else {
+          safeSet('subdeck_seeded', '1');
+          for (const sample of SAMPLE_SOURCES) {
+            const hash = await sha256Hex(sample.content);
+            const item = Object.assign({}, sample, { hash });
+            state.sources.push(item);
+            await dbPut('sources', item);
+          }
+        }
+
+        // Fall back to the default if a saved model ID is no longer in the list
+        const modelIds = Array.from(els.modelSelect.options).map(o => o.value);
+        if (!modelIds.includes(state.model)) {
+          state.model = 'gemini-3.8-flash';
+          safeSet('subdeck_model', state.model);
+        }
+
+        renderHeaderAndModes();
+        renderLockerSidebar();
+        renderChat();
+      }
+
+      init();
+
+      // Offline shell: cache the app and its CDN libraries after first load
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js').catch(() => { /* app still works online */ });
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
